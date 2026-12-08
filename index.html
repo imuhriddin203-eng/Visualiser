@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Neon Green Audio Visualizer</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: #020804;
+      color: #00ff66;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Boshlang'ich tugma ekrani */
+    #startScreen {
+      position: relative;
+      z-index: 20;
+      text-align: center;
+      padding: 28px 24px;
+      background: rgba(3, 18, 9, 0.85);
+      border: 1px solid rgba(0, 255, 102, 0.35);
+      border-radius: 20px;
+      box-shadow: 0 0 40px rgba(0, 255, 102, 0.15);
+      backdrop-filter: blur(10px);
+      max-width: 360px;
+      width: 90%;
+    }
+
+    #startScreen h1 {
+      font-size: 1.4rem;
+      margin-bottom: 10px;
+      letter-spacing: 1px;
+      text-shadow: 0 0 12px rgba(0, 255, 102, 0.7);
+    }
+
+    #startScreen p {
+      font-size: 0.9rem;
+      color: #9effc2;
+      margin-bottom: 22px;
+      line-height: 1.45;
+    }
+
+    .btn-primary {
+      background: #00ff66;
+      color: #021208;
+      border: none;
+      padding: 14px 28px;
+      font-size: 1rem;
+      font-weight: 700;
+      border-radius: 50px;
+      cursor: pointer;
+      box-shadow: 0 0 25px rgba(0, 255, 102, 0.6);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.95);
+    }
+
+    #errorMsg {
+      margin-top: 14px;
+      font-size: 0.82rem;
+      color: #ff5e5e;
+      display: none;
+    }
+
+    /* Pastki boshqaruv paneli */
+    #hud {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      display: none;
+      align-items: center;
+      gap: 14px;
+      background: rgba(2, 16, 8, 0.72);
+      border: 1px solid rgba(0, 255, 102, 0.25);
+      padding: 10px 18px;
+      border-radius: 50px;
+      backdrop-filter: blur(8px);
+      transition: opacity 0.3s ease;
+    }
+
+    #hud.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      color: #b5ffd1;
+    }
+
+    input[type="range"] {
+      accent-color: #00ff66;
+      width: 90px;
+      cursor: pointer;
+    }
+
+    .hud-btn {
+      background: rgba(0, 255, 102, 0.12);
+      color: #00ff66;
+      border: 1px solid rgba(0, 255, 102, 0.4);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .hud-btn:active {
+      background: rgba(0, 255, 102, 0.3);
+    }
+
+    /* Menyuni qaytarish tugmasi */
+    #showHudBtn {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      z-index: 14;
+      display: none;
+      background: rgba(0, 255, 102, 0.12);
+      color: #00ff66;
+      border: 1px solid rgba(0, 255, 102, 0.3);
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="canvas"></canvas>
+
+  <div id="startScreen">
+    <h1>NEON PULSE</h1>
+    <p>Musiqa ohanglari va bas zarbalariga mos jonli tebranishlarni ko‘rish uchun mikrofonni yoqing.</p>
+    <button class="btn-primary" id="startBtn">Mikrofonni yoqish</button>
+    <div id="errorMsg"></div>
+  </div>
+
+  <div id="hud">
+    <div class="control-group">
+      <span>Sezgirlik</span>
+      <input type="range" id="sensitivity" min="0.5" max="3.0" step="0.1" value="1.4" />
+    </div>
+    <button class="hud-btn" id="modeBtn">Rejim: Doira</button>
+    <button class="hud-btn" id="fsBtn">To‘liq ekran</button>
+    <button class="hud-btn" id="hideHudBtn">Yashirish</button>
+  </div>
+
+  <button id="showHudBtn" title="Sozlamalar">⚙</button>
+
+  <script>
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    const startScreen = document.getElementById("startScreen");
+    const startBtn = document.getElementById("startBtn");
+    const errorMsg = document.getElementById("errorMsg");
+    const hud = document.getElementById("hud");
+    const sensitivitySlider = document.getElementById("sensitivity");
+    const modeBtn = document.getElementById("modeBtn");
+    const fsBtn = document.getElementById("fsBtn");
+    const hideHudBtn = document.getElementById("hideHudBtn");
+    const showHudBtn = document.getElementById("showHudBtn");
+
+    let audioCtx, analyser, freqData, timeData;
+    let width, height, dpr;
+    let isRunning = false;
+    let visualMode = 0; // 0: Doira + To'lqin, 1: Spektr Ustunlar
+    let shockwaves = [];
+    let particles = [];
+    let avgBass = 0;
+    let beatCooldown = 0;
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    // Fon zarrachalarini yaratish
+    function initParticles() {
+      particles = [];
+      const count = Math.min(80, Math.floor((width * height) / 14000));
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          angle: Math.random() * Math.PI * 2,
+          dist: Math.random() * Math.max(width, height) * 0.5,
+          size: Math.random() * 2.5 + 1,
+          speed: Math.random() * 0.6 + 0.2
+        });
+      }
+    }
+    initParticles();
+
+    async function startVisualizer() {
+      errorMsg.style.display = "none";
+      try {
+        // Musiqani siqib qo'ymaslik uchun ovoz filtrlarini o'chiramiz
+        let stream;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+              echoCancellation: false,
+              noiseSuppression: false,
+              autoGainControl: false
+            }
+          });
+        } catch {
+          stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        }
+
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContext();
+        if (audioCtx.state === "suspended") {
+          await audioCtx.resume();
+        }
+
+        const source = audioCtx.createMediaStreamSource(stream);
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 512;
+        analyser.smoothingTimeConstant = 0.8;
+
+        source.connect(analyser);
+
+        freqData = new Uint8Array(analyser.frequencyBinCount);
+        timeData = new Uint8Array(analyser.fftSize);
+
+        startScreen.style.display = "none";
+        hud.style.display = "flex";
+        isRunning = true;
+        animate();
+      } catch (err) {
+        errorMsg.textContent = "Mikrofonga ruxsat berilmadi yoki HTTPS ulanish mavjud emas.";
+        errorMsg.style.display = "block";
+      }
+    }
+
+    function animate() {
+      if (!isRunning) return;
+      requestAnimationFrame(animate);
+
+      analyser.getByteFrequencyData(freqData);
+      analyser.getByteTimeDomainData(timeData);
+
+      const sens = parseFloat(sensitivitySlider.value);
+
+      // Chastota diapazonlarini hisoblash (Bas, O'rta, Yuqori)
+      let bassSum = 0;
+      for (let i = 1; i <= 10; i++) bassSum += freqData[i];
+      const bass = Math.min(255, (bassSum / 10) * sens);
+
+      let midSum = 0;
+      for (let i = 11; i <= 55; i++) midSum += freqData[i];
+      const mid = Math.min(255, (midSum / 45) * sens);
+
+      let highSum = 0;
+      for (let i = 56; i <= 140; i++) highSum += freqData[i];
+      const high = Math.min(255, (highSum / 85) * sens);
+
+      // Bas zarbasini (beat) aniqlash
+      avgBass = avgBass * 0.92 + bass * 0.08;
+      if (beatCooldown > 0) beatCooldown--;
+      if (bass > avgBass * 1.16 && bass > 115 && beatCooldown === 0) {
+        shockwaves.push({
+          radius: Math.min(width, height) * 0.14,
+          alpha: 0.85,
+          lineWidth: 3 + (bass / 255) * 4
+        });
+        beatCooldown = 10;
+      }
+
+      // Orqa fon (harakat izi bilan)
+      ctx.fillStyle = "rgba(2, 8, 4, 0.28)";
+      ctx.fillRect(0, 0, width, height);
+
+      const cx = width / 2;
+      const cy = height / 2;
+
+      // Markaziy yashil nurlanish
+      const glowRadius = Math.min(width, height) * (0.3 + (bass / 255) * 0.25);
+      const grad = ctx.createRadialGradient(cx, cy, 10, cx, cy, glowRadius);
+      grad.addColorStop(0, `rgba(0, 255, 102, ${0.15 + (bass / 255) * 0.25})`);
+      grad.addColorStop(0.6, `rgba(0, 200, 80, ${0.04 + (mid / 255) * 0.08})`);
+      grad.addColorStop(1, "rgba(2, 8, 4, 0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, width, height);
+
+      // Zarrachalar harakati (yuqori chastotaga mos tezlashadi)
+      const speedBoost = 1 + (bass / 255) * 6 + (high / 255) * 3;
+      const maxDist = Math.hypot(cx, cy);
+      ctx.fillStyle = "#39ff14";
+      for (const p of particles) {
+        p.dist += p.speed * speedBoost;
+        if (p.dist > maxDist) {
+          p.dist = 15;
+          p.angle = Math.random() * Math.PI * 2;
+        }
+        const px = cx + Math.cos(p.angle) * p.dist;
+        const py = cy + Math.sin(p.angle) * p.dist;
+        ctx.globalAlpha = Math.min(0.9, 0.2 + (p.dist / maxDist) * 0.7);
+        ctx.beginPath();
+        ctx.arc(px, py, p.size * (1 + high / 400), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      if (visualMode === 0) {
+        drawCircularMode(cx, cy, bass, sens);
+      } else {
+        drawBarMode(sens);
+      }
+
+      // Zarba to'lqinlari (Shockwaves)
+      for (let i = shockwaves.length - 1; i >= 0; i--) {
+        const sw = shockwaves[i];
+        sw.radius += 5 + (bass / 255) * 6;
+        sw.alpha -= 0.022;
+        if (sw.alpha <= 0) {
+          shockwaves.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.strokeStyle = `rgba(57, 255, 20, ${sw.alpha})`;
+        ctx.lineWidth = sw.lineWidth;
+        ctx.shadowColor = "#00ff66";
+        ctx.shadowBlur = 15;
+        ctx.beginPath();
+        ctx.arc(cx, cy, sw.radius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function drawCircularMode(cx, cy, bass, sens) {
+      const minDim = Math.min(width, height);
+      // Basga qarab tebranuvchi asosiy radius
+      const shakeX = bass > 170 ? (Math.random() - 0.5) * 5 : 0;
+      const shakeY = bass > 170 ? (Math.random() - 0.5) * 5 : 0;
+      const baseRadius = minDim * 0.15 + (bass / 255) * (minDim * 0.07);
+
+      ctx.save();
+      ctx.translate(cx + shakeX, cy + shakeY);
+
+      // 360 darajali simmetrik nurlar
+      const bars = 96;
+      const maxBarHeight = minDim * 0.24;
+
+      ctx.shadowColor = "#00ff66";
+      ctx.shadowBlur = 14;
+
+      for (let i = 0; i < bars; i++) {
+        // Simmetriya uchun indeksni ikki tomondan olamiz
+        const half = bars / 2;
+        const idx = i < half ? i : bars - i;
+        const freqIndex = Math.floor((idx / half) * 110) + 1;
+        const val = Math.min(255, freqData[freqIndex] * sens);
+        const barH = (val / 255) * maxBarHeight + 4;
+
+        const angle = (i / bars) * Math.PI * 2 - Math.PI / 2;
+        const x1 = Math.cos(angle) * baseRadius;
+        const y1 = Math.sin(angle) * baseRadius;
+        const x2 = Math.cos(angle) * (baseRadius + barH);
+        const y2 = Math.sin(angle) * (baseRadius + barH);
+
+        ctx.strokeStyle = val > 180 ? "#80ffaa" : "#00ff66";
+        ctx.lineWidth = Math.max(2, (minDim / 280));
+        ctx.lineCap = "round";
+
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+      }
+
+      // Markaziy halqa
+      ctx.strokeStyle = "#39ff14";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, baseRadius - 3, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Ichki jonli ovoz to'lqini (Oscilloscope)
+      ctx.strokeStyle = "#b8ffd4";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      const sliceWidth = ((baseRadius - 12) * 2) / timeData.length;
+      let x = -(baseRadius - 12);
+      for (let i = 0; i < timeData.length; i += 2) {
+        const v = (timeData[i] - 128) / 128;
+        const maxWaveY = Math.sqrt(Math.max(0, Math.pow(baseRadius - 12, 2) - x * x));
+        const y = Math.max(-maxWaveY, Math.min(maxWaveY, v * baseRadius * 0.7 * sens));
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+        x += sliceWidth * 2;
+      }
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawBarMode(sens) {
+      const barCount = width < 600 ? 48 : 84;
+      const gap = 4;
+      const totalWidth = width * 0.88;
+      const startX = (width - totalWidth) / 2;
+      const barWidth = (totalWidth - gap * (barCount - 1)) / barCount;
+      const centerY = height / 2;
+
+      ctx.save();
+      ctx.shadowColor = "#00ff66";
+      ctx.shadowBlur = 16;
+
+      for (let i = 0; i < barCount; i++) {
+        // O'rtadan ikki chetga simmetrik taqsimlash
+        const distFromCenter = Math.abs(i - barCount / 2) / (barCount / 2);
+        const freqIndex = Math.floor(distFromCenter * 100) + 1;
+        const val = Math.min(255, freqData[freqIndex] * sens);
+        const barH = Math.max(6, (val / 255) * (height * 0.36));
+
+        const x = startX + i * (barWidth + gap);
+        ctx.fillStyle = val > 190 ? "#9effc2" : "#00ff66";
+
+        // Yuqoriga va pastga simmetrik ustun
+        ctx.beginPath();
+        ctx.roundRect(x, centerY - barH, barWidth, barH * 2, barWidth / 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Tugmalar boshqaruvi
+    startBtn.addEventListener("click", startVisualizer);
+
+    modeBtn.addEventListener("click", () => {
+      visualMode = visualMode === 0 ? 1 : 0;
+      modeBtn.textContent = visualMode === 0 ? "Rejim: Doira" : "Rejim: Ustunlar";
+    });
+
+    fsBtn.addEventListener("click", () => {
+      try {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen();
+        } else {
+          document.exitFullscreen();
+        }
+      } catch (e) {}
+    });
+
+    hideHudBtn.addEventListener("click", () => {
+      hud.classList.add("hidden");
+      showHudBtn.style.display = "block";
+    });
+
+    showHudBtn.addEventListener("click", () => {
+      hud.classList.remove("hidden");
+      showHudBtn.style.display = "none";
+    });
+  </script>
+</body>
+</html>
