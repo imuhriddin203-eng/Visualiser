@@ -3,8 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Neon Green Audio Visualizer</title>
+  <title>Neon Audio Visualizer 120Hz</title>
   <style>
+    :root {
+      --primary: #00ff66;
+      --bright: #39ff14;
+      --tip: #b5ffd1;
+      --bg: #020804;
+      --rgb: 0, 255, 102;
+    }
+
     * {
       margin: 0;
       padding: 0;
@@ -13,13 +21,13 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    body {
-      background-color: #020804;
-      color: #00ff66;
+    html, body {
+      background-color: var(--bg);
+      color: var(--primary);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       overflow: hidden;
-      width: 100vw;
-      height: 100vh;
+      width: 100%;
+      height: 100%;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -31,19 +39,19 @@
       width: 100%;
       height: 100%;
       display: block;
+      transform: translateZ(0);
+      will-change: transform;
     }
 
-    /* Boshlang'ich tugma ekrani */
     #startScreen {
       position: relative;
       z-index: 20;
       text-align: center;
       padding: 28px 24px;
-      background: rgba(3, 18, 9, 0.85);
-      border: 1px solid rgba(0, 255, 102, 0.35);
+      background: rgba(4, 14, 10, 0.94);
+      border: 1px solid rgba(var(--rgb), 0.4);
       border-radius: 20px;
-      box-shadow: 0 0 40px rgba(0, 255, 102, 0.15);
-      backdrop-filter: blur(10px);
+      box-shadow: 0 0 35px rgba(var(--rgb), 0.18);
       max-width: 360px;
       width: 90%;
     }
@@ -51,28 +59,28 @@
     #startScreen h1 {
       font-size: 1.4rem;
       margin-bottom: 10px;
-      letter-spacing: 1px;
-      text-shadow: 0 0 12px rgba(0, 255, 102, 0.7);
+      letter-spacing: 1.2px;
+      text-shadow: 0 0 12px rgba(var(--rgb), 0.7);
     }
 
     #startScreen p {
       font-size: 0.9rem;
-      color: #9effc2;
+      color: var(--tip);
       margin-bottom: 22px;
       line-height: 1.45;
     }
 
     .btn-primary {
-      background: #00ff66;
-      color: #021208;
+      background: var(--primary);
+      color: #030a06;
       border: none;
       padding: 14px 28px;
       font-size: 1rem;
       font-weight: 700;
       border-radius: 50px;
       cursor: pointer;
-      box-shadow: 0 0 25px rgba(0, 255, 102, 0.6);
-      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 0 22px rgba(var(--rgb), 0.55);
+      transition: transform 0.12s ease;
     }
 
     .btn-primary:active {
@@ -86,22 +94,23 @@
       display: none;
     }
 
-    /* Pastki boshqaruv paneli */
     #hud {
       position: fixed;
-      bottom: 20px;
+      bottom: 16px;
       left: 50%;
       transform: translateX(-50%);
       z-index: 15;
       display: none;
       align-items: center;
-      gap: 14px;
-      background: rgba(2, 16, 8, 0.72);
-      border: 1px solid rgba(0, 255, 102, 0.25);
-      padding: 10px 18px;
-      border-radius: 50px;
-      backdrop-filter: blur(8px);
-      transition: opacity 0.3s ease;
+      gap: 10px 12px;
+      background: rgba(5, 12, 10, 0.9);
+      border: 1px solid rgba(var(--rgb), 0.35);
+      padding: 10px 16px;
+      border-radius: 26px;
+      transition: opacity 0.25s ease, border-color 0.2s ease;
+      max-width: 95vw;
+      flex-wrap: wrap;
+      justify-content: center;
     }
 
     #hud.hidden {
@@ -109,46 +118,84 @@
       pointer-events: none;
     }
 
+    /* Rang tanlash tugmalari */
+    .color-picker {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding-right: 4px;
+    }
+
+    .swatch {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      flex-shrink: 0;
+    }
+
+    .swatch.active {
+      transform: scale(1.2);
+      border-color: #ffffff;
+      box-shadow: 0 0 10px currentColor;
+    }
+
+    .swatch.rainbow {
+      background: conic-gradient(#ff1744, #ff9100, #ffee00, #00ff66, #00e5ff, #c400ff, #ff1744);
+    }
+
     .control-group {
       display: flex;
       align-items: center;
-      gap: 8px;
-      font-size: 0.8rem;
-      color: #b5ffd1;
+      gap: 7px;
+      font-size: 0.78rem;
+      color: var(--tip);
     }
 
     input[type="range"] {
-      accent-color: #00ff66;
-      width: 90px;
+      accent-color: var(--primary);
+      width: 78px;
       cursor: pointer;
     }
 
     .hud-btn {
-      background: rgba(0, 255, 102, 0.12);
-      color: #00ff66;
-      border: 1px solid rgba(0, 255, 102, 0.4);
-      padding: 6px 12px;
+      background: rgba(var(--rgb), 0.14);
+      color: var(--primary);
+      border: 1px solid rgba(var(--rgb), 0.42);
+      padding: 6px 11px;
       border-radius: 20px;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
     }
 
     .hud-btn:active {
-      background: rgba(0, 255, 102, 0.3);
+      background: rgba(var(--rgb), 0.32);
     }
 
-    /* Menyuni qaytarish tugmasi */
+    #fpsBadge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--bright);
+      background: rgba(var(--rgb), 0.12);
+      padding: 4px 8px;
+      border-radius: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
     #showHudBtn {
       position: fixed;
       bottom: 16px;
       right: 16px;
       z-index: 14;
       display: none;
-      background: rgba(0, 255, 102, 0.12);
-      color: #00ff66;
-      border: 1px solid rgba(0, 255, 102, 0.3);
+      background: rgba(5, 12, 10, 0.88);
+      color: var(--primary);
+      border: 1px solid rgba(var(--rgb), 0.4);
       width: 36px;
       height: 36px;
       border-radius: 50%;
@@ -162,13 +209,15 @@
   <canvas id="canvas"></canvas>
 
   <div id="startScreen">
-    <h1>NEON PULSE</h1>
-    <p>Musiqa ohanglari va bas zarbalariga mos jonli tebranishlarni ko‘rish uchun mikrofonni yoqing.</p>
+    <h1>NEON PULSE 120Hz</h1>
+    <p>Musiqa ohanglari va bas zarbalariga mos o‘ta ravon jonli tebranishlarni ko‘rish uchun mikrofonni yoqing.</p>
     <button class="btn-primary" id="startBtn">Mikrofonni yoqish</button>
     <div id="errorMsg"></div>
   </div>
 
   <div id="hud">
+    <div class="color-picker" id="colorPicker"></div>
+    <span id="fpsBadge">120 FPS</span>
     <div class="control-group">
       <span>Sezgirlik</span>
       <input type="range" id="sensitivity" min="0.5" max="3.0" step="0.1" value="1.4" />
@@ -182,47 +231,129 @@
 
   <script>
     const canvas = document.getElementById("canvas");
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { alpha: false, desynchronized: true }) || canvas.getContext("2d");
+
     const startScreen = document.getElementById("startScreen");
     const startBtn = document.getElementById("startBtn");
     const errorMsg = document.getElementById("errorMsg");
     const hud = document.getElementById("hud");
+    const colorPicker = document.getElementById("colorPicker");
     const sensitivitySlider = document.getElementById("sensitivity");
     const modeBtn = document.getElementById("modeBtn");
     const fsBtn = document.getElementById("fsBtn");
     const hideHudBtn = document.getElementById("hideHudBtn");
     const showHudBtn = document.getElementById("showHudBtn");
+    const fpsBadge = document.getElementById("fpsBadge");
+
+    // Rang mavzulari
+    const THEMES = [
+      { name: "Neon Yashil", primary: "#00ff66", bright: "#39ff14", tip: "#b5ffd1", bg: "#020804", rgb: [0, 255, 102] },
+      { name: "Kiber Ko‘k",  primary: "#00e5ff", bright: "#18ffff", tip: "#c4faff", bg: "#02070a", rgb: [0, 229, 255] },
+      { name: "Binafsha",    primary: "#c400ff", bright: "#df52ff", tip: "#f3c7ff", bg: "#07020a", rgb: [196, 0, 255] },
+      { name: "Olovrang",    primary: "#ff9100", bright: "#ffab00", tip: "#ffe5b4", bg: "#0a0501", rgb: [255, 145, 0] },
+      { name: "Qizil Neon",  primary: "#ff1744", bright: "#ff5252", tip: "#ffcdd2", bg: "#0a0203", rgb: [255, 23, 68] },
+      { name: "RGB Kamalak", isRainbow: true, primary: "#00ff66", bright: "#39ff14", tip: "#ffffff", bg: "#030408", rgb: [0, 255, 102] }
+    ];
+
+    let currentTheme = THEMES[0];
+    let rainbowHue = 135;
+
+    // 120Hz uchun oldindan tayyorlangan nurlanish spritlari (har kadrda gradient hisoblamaslik uchun)
+    function createGlowCanvas(colorInner, colorMid) {
+      const c = document.createElement("canvas");
+      c.width = 256;
+      c.height = 256;
+      const g = c.getContext("2d");
+      const grad = g.createRadialGradient(128, 128, 4, 128, 128, 128);
+      grad.addColorStop(0, colorInner);
+      grad.addColorStop(0.5, colorMid);
+      grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 256, 256);
+      return c;
+    }
+
+    let activeGlowSprite = createGlowCanvas("rgba(0, 255, 102, 0.55)", "rgba(0, 210, 85, 0.16)");
+
+    // RGB rejimi uchun 12 ta tayyor rang spriti
+    const rainbowSprites = [];
+    for (let i = 0; i < 12; i++) {
+      const h = i * 30;
+      rainbowSprites.push(createGlowCanvas(`hsla(${h}, 100%, 55%, 0.55)`, `hsla(${h}, 100%, 45%, 0.16)`));
+    }
+
+    function applyTheme(index) {
+      currentTheme = THEMES[index];
+      const root = document.documentElement.style;
+      root.setProperty("--primary", currentTheme.primary);
+      root.setProperty("--bright", currentTheme.bright);
+      root.setProperty("--tip", currentTheme.tip);
+      root.setProperty("--bg", currentTheme.bg);
+      root.setProperty("--rgb", currentTheme.rgb.join(", "));
+
+      if (!currentTheme.isRainbow) {
+        const [r, g, b] = currentTheme.rgb;
+        activeGlowSprite = createGlowCanvas(
+          `rgba(${r}, ${g}, ${b}, 0.55)`,
+          `rgba(${Math.floor(r * 0.8)}, ${Math.floor(g * 0.8)}, ${Math.floor(b * 0.8)}, 0.16)`
+        );
+      }
+
+      document.querySelectorAll(".swatch").forEach((el, i) => {
+        el.classList.toggle("active", i === index);
+      });
+    }
+
+    // Rang tugmalarini yaratish
+    THEMES.forEach((theme, index) => {
+      const btn = document.createElement("button");
+      btn.className = "swatch" + (theme.isRainbow ? " rainbow" : "") + (index === 0 ? " active" : "");
+      btn.title = theme.name;
+      if (!theme.isRainbow) {
+        btn.style.backgroundColor = theme.primary;
+        btn.style.color = theme.primary;
+      }
+      btn.addEventListener("click", () => applyTheme(index));
+      colorPicker.appendChild(btn);
+    });
 
     let audioCtx, analyser, freqData, timeData;
-    let width, height, dpr;
+    let smoothFreq, smoothTime;
+    let width = 0, height = 0, dpr = 1;
     let isRunning = false;
-    let visualMode = 0; // 0: Doira + To'lqin, 1: Spektr Ustunlar
+    let visualMode = 0; // 0: Doira, 1: Ustunlar
     let shockwaves = [];
     let particles = [];
+    let smoothBass = 0, smoothMid = 0, smoothHigh = 0;
     let avgBass = 0;
-    let beatCooldown = 0;
+    let beatTimer = 0;
+    let lastTime = performance.now();
+
+    let frameCounter = 0;
+    let fpsTimer = 0;
 
     function resize() {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       width = window.innerWidth;
       height = window.innerHeight;
-      canvas.width = width * dpr;
-      canvas.height = height * dpr;
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = currentTheme.bg;
+      ctx.fillRect(0, 0, width, height);
     }
     window.addEventListener("resize", resize);
     resize();
 
-    // Fon zarrachalarini yaratish
     function initParticles() {
       particles = [];
-      const count = Math.min(80, Math.floor((width * height) / 14000));
+      const count = Math.min(75, Math.floor((width * height) / 15000));
       for (let i = 0; i < count; i++) {
         particles.push({
           angle: Math.random() * Math.PI * 2,
           dist: Math.random() * Math.max(width, height) * 0.5,
-          size: Math.random() * 2.5 + 1,
-          speed: Math.random() * 0.6 + 0.2
+          size: Math.random() * 2.2 + 1.1,
+          speed: Math.random() * 45 + 20
         });
       }
     }
@@ -231,7 +362,6 @@
     async function startVisualizer() {
       errorMsg.style.display = "none";
       try {
-        // Musiqani siqib qo'ymaslik uchun ovoz filtrlarini o'chiramiz
         let stream;
         try {
           stream = await navigator.mediaDevices.getUserMedia({
@@ -254,217 +384,339 @@
         const source = audioCtx.createMediaStreamSource(stream);
         analyser = audioCtx.createAnalyser();
         analyser.fftSize = 512;
-        analyser.smoothingTimeConstant = 0.8;
+        analyser.smoothingTimeConstant = 0.45;
 
         source.connect(analyser);
 
         freqData = new Uint8Array(analyser.frequencyBinCount);
         timeData = new Uint8Array(analyser.fftSize);
+        smoothFreq = new Float32Array(analyser.frequencyBinCount);
+        smoothTime = new Float32Array(analyser.fftSize);
+        smoothTime.fill(128);
 
         startScreen.style.display = "none";
         hud.style.display = "flex";
         isRunning = true;
-        animate();
+        lastTime = performance.now();
+        requestAnimationFrame(animate);
       } catch (err) {
         errorMsg.textContent = "Mikrofonga ruxsat berilmadi yoki HTTPS ulanish mavjud emas.";
         errorMsg.style.display = "block";
       }
     }
 
-    function animate() {
+    function animate(now) {
       if (!isRunning) return;
       requestAnimationFrame(animate);
+
+      const dt = Math.min((now - lastTime) * 0.001, 0.05);
+      lastTime = now;
+
+      frameCounter++;
+      fpsTimer += dt;
+      if (fpsTimer >= 0.5) {
+        fpsBadge.textContent = Math.round(frameCounter / fpsTimer) + " FPS";
+        frameCounter = 0;
+        fpsTimer = 0;
+      }
 
       analyser.getByteFrequencyData(freqData);
       analyser.getByteTimeDomainData(timeData);
 
       const sens = parseFloat(sensitivitySlider.value);
 
-      // Chastota diapazonlarini hisoblash (Bas, O'rta, Yuqori)
+      // 120Hz silliqlash
+      const attackLerp = 1 - Math.exp(-42 * dt);
+      const releaseLerp = 1 - Math.exp(-15 * dt);
+
+      for (let i = 0; i < freqData.length; i++) {
+        const target = Math.min(255, freqData[i] * sens);
+        const cur = smoothFreq[i];
+        smoothFreq[i] = cur + (target - cur) * (target > cur ? attackLerp : releaseLerp);
+      }
+
+      const waveLerp = 1 - Math.exp(-36 * dt);
+      for (let i = 0; i < timeData.length; i += 2) {
+        smoothTime[i] += (timeData[i] - smoothTime[i]) * waveLerp;
+      }
+
       let bassSum = 0;
-      for (let i = 1; i <= 10; i++) bassSum += freqData[i];
-      const bass = Math.min(255, (bassSum / 10) * sens);
+      for (let i = 1; i <= 10; i++) bassSum += smoothFreq[i];
+      smoothBass = bassSum / 10;
 
       let midSum = 0;
-      for (let i = 11; i <= 55; i++) midSum += freqData[i];
-      const mid = Math.min(255, (midSum / 45) * sens);
+      for (let i = 11; i <= 55; i++) midSum += smoothFreq[i];
+      smoothMid = midSum / 45;
 
       let highSum = 0;
-      for (let i = 56; i <= 140; i++) highSum += freqData[i];
-      const high = Math.min(255, (highSum / 85) * sens);
+      for (let i = 56; i <= 135; i++) highSum += smoothFreq[i];
+      smoothHigh = highSum / 80;
 
-      // Bas zarbasini (beat) aniqlash
-      avgBass = avgBass * 0.92 + bass * 0.08;
-      if (beatCooldown > 0) beatCooldown--;
-      if (bass > avgBass * 1.16 && bass > 115 && beatCooldown === 0) {
+      // Joriy kadr ranglarini aniqlash
+      let primaryColor, brightColor, tipColor, glowColorAlpha, ringGlowAlpha, currentGlowImg;
+      if (currentTheme.isRainbow) {
+        rainbowHue = (rainbowHue + (35 + (smoothBass / 255) * 65) * dt) % 360;
+        const h = Math.floor(rainbowHue);
+        const h2 = (h + 25) % 360;
+        primaryColor = `hsl(${h}, 100%, 52%)`;
+        brightColor = `hsl(${h2}, 100%, 60%)`;
+        tipColor = "#ffffff";
+        glowColorAlpha = `hsla(${h}, 100%, 52%, 0.22)`;
+        ringGlowAlpha = `hsla(${h2}, 100%, 55%, 0.28)`;
+        currentGlowImg = rainbowSprites[Math.floor(rainbowHue / 30) % 12];
+      } else {
+        const [r, g, b] = currentTheme.rgb;
+        primaryColor = currentTheme.primary;
+        brightColor = currentTheme.bright;
+        tipColor = currentTheme.tip;
+        glowColorAlpha = `rgba(${r}, ${g}, ${b}, 0.22)`;
+        ringGlowAlpha = `rgba(${r}, ${g}, ${b}, 0.28)`;
+        currentGlowImg = activeGlowSprite;
+      }
+
+      // Bas zarbasi (Beat)
+      const avgLerp = 1 - Math.exp(-5 * dt);
+      avgBass = avgBass + (smoothBass - avgBass) * avgLerp;
+      if (beatTimer > 0) beatTimer -= dt;
+
+      if (smoothBass > avgBass * 1.15 && smoothBass > 110 && beatTimer <= 0) {
         shockwaves.push({
           radius: Math.min(width, height) * 0.14,
           alpha: 0.85,
-          lineWidth: 3 + (bass / 255) * 4
+          lineWidth: 2.5 + (smoothBass / 255) * 4,
+          hue: Math.floor(rainbowHue)
         });
-        beatCooldown = 10;
+        beatTimer = 0.14;
       }
 
-      // Orqa fon (harakat izi bilan)
-      ctx.fillStyle = "rgba(2, 8, 4, 0.28)";
+      // Orqa fon
+      const fadeAlpha = 1 - Math.exp(-22 * dt);
+      ctx.globalAlpha = fadeAlpha;
+      ctx.fillStyle = currentTheme.bg;
       ctx.fillRect(0, 0, width, height);
+      ctx.globalAlpha = 1;
 
-      const cx = width / 2;
-      const cy = height / 2;
+      const cx = width * 0.5;
+      const cy = height * 0.5;
 
-      // Markaziy yashil nurlanish
-      const glowRadius = Math.min(width, height) * (0.3 + (bass / 255) * 0.25);
-      const grad = ctx.createRadialGradient(cx, cy, 10, cx, cy, glowRadius);
-      grad.addColorStop(0, `rgba(0, 255, 102, ${0.15 + (bass / 255) * 0.25})`);
-      grad.addColorStop(0.6, `rgba(0, 200, 80, ${0.04 + (mid / 255) * 0.08})`);
-      grad.addColorStop(1, "rgba(2, 8, 4, 0)");
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, width, height);
+      // Markaziy nurlanish
+      const glowSize = Math.min(width, height) * (0.65 + (smoothBass / 255) * 0.45);
+      ctx.globalAlpha = 0.35 + (smoothBass / 255) * 0.55;
+      ctx.drawImage(currentGlowImg, cx - glowSize * 0.5, cy - glowSize * 0.5, glowSize, glowSize);
+      ctx.globalAlpha = 1;
 
-      // Zarrachalar harakati (yuqori chastotaga mos tezlashadi)
-      const speedBoost = 1 + (bass / 255) * 6 + (high / 255) * 3;
+      // Zarrachalar
+      const speedMult = 1 + (smoothBass / 255) * 5.5 + (smoothHigh / 255) * 2.5;
       const maxDist = Math.hypot(cx, cy);
-      ctx.fillStyle = "#39ff14";
-      for (const p of particles) {
-        p.dist += p.speed * speedBoost;
+      ctx.fillStyle = brightColor;
+      ctx.beginPath();
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        p.dist += p.speed * speedMult * dt;
         if (p.dist > maxDist) {
-          p.dist = 15;
+          p.dist = 16;
           p.angle = Math.random() * Math.PI * 2;
         }
         const px = cx + Math.cos(p.angle) * p.dist;
         const py = cy + Math.sin(p.angle) * p.dist;
-        ctx.globalAlpha = Math.min(0.9, 0.2 + (p.dist / maxDist) * 0.7);
-        ctx.beginPath();
-        ctx.arc(px, py, p.size * (1 + high / 400), 0, Math.PI * 2);
-        ctx.fill();
+        const r = p.size * (0.8 + (p.dist / maxDist) * 0.7 + smoothHigh / 500);
+        ctx.moveTo(px + r, py);
+        ctx.arc(px, py, r, 0, Math.PI * 2);
       }
-      ctx.globalAlpha = 1;
+      ctx.fill();
+
+      const palette = { primaryColor, brightColor, tipColor, glowColorAlpha, ringGlowAlpha };
 
       if (visualMode === 0) {
-        drawCircularMode(cx, cy, bass, sens);
+        drawCircularMode(cx, cy, smoothBass, sens, palette);
       } else {
-        drawBarMode(sens);
+        drawBarMode(palette);
       }
 
-      // Zarba to'lqinlari (Shockwaves)
+      // Zarba to'lqinlari
+      const [tr, tg, tb] = currentTheme.rgb;
       for (let i = shockwaves.length - 1; i >= 0; i--) {
         const sw = shockwaves[i];
-        sw.radius += 5 + (bass / 255) * 6;
-        sw.alpha -= 0.022;
+        sw.radius += (280 + (smoothBass / 255) * 360) * dt;
+        sw.alpha -= 1.35 * dt;
         if (sw.alpha <= 0) {
           shockwaves.splice(i, 1);
           continue;
         }
-        ctx.save();
-        ctx.strokeStyle = `rgba(57, 255, 20, ${sw.alpha})`;
+        ctx.strokeStyle = currentTheme.isRainbow
+          ? `hsla(${sw.hue}, 100%, 58%, ${sw.alpha})`
+          : `rgba(${tr}, ${tg}, ${tb}, ${sw.alpha})`;
         ctx.lineWidth = sw.lineWidth;
-        ctx.shadowColor = "#00ff66";
-        ctx.shadowBlur = 15;
         ctx.beginPath();
         ctx.arc(cx, cy, sw.radius, 0, Math.PI * 2);
         ctx.stroke();
-        ctx.restore();
       }
     }
 
-    function drawCircularMode(cx, cy, bass, sens) {
+    function drawCircularMode(cx, cy, bass, sens, palette) {
       const minDim = Math.min(width, height);
-      // Basga qarab tebranuvchi asosiy radius
-      const shakeX = bass > 170 ? (Math.random() - 0.5) * 5 : 0;
-      const shakeY = bass > 170 ? (Math.random() - 0.5) * 5 : 0;
-      const baseRadius = minDim * 0.15 + (bass / 255) * (minDim * 0.07);
+      const shakeAmt = bass > 175 ? ((bass - 175) / 80) * 4 : 0;
+      const shakeX = shakeAmt ? (Math.random() - 0.5) * shakeAmt : 0;
+      const shakeY = shakeAmt ? (Math.random() - 0.5) * shakeAmt : 0;
+      const baseRadius = minDim * 0.15 + (bass / 255) * (minDim * 0.068);
 
       ctx.save();
       ctx.translate(cx + shakeX, cy + shakeY);
 
-      // 360 darajali simmetrik nurlar
       const bars = 96;
+      const half = bars * 0.5;
       const maxBarHeight = minDim * 0.24;
+      const lineW = Math.max(2, minDim / 270);
 
-      ctx.shadowColor = "#00ff66";
-      ctx.shadowBlur = 14;
+      const x1Arr = new Float32Array(bars);
+      const y1Arr = new Float32Array(bars);
+      const x2Arr = new Float32Array(bars);
+      const y2Arr = new Float32Array(bars);
+      const valArr = new Float32Array(bars);
 
       for (let i = 0; i < bars; i++) {
-        // Simmetriya uchun indeksni ikki tomondan olamiz
-        const half = bars / 2;
         const idx = i < half ? i : bars - i;
         const freqIndex = Math.floor((idx / half) * 110) + 1;
-        const val = Math.min(255, freqData[freqIndex] * sens);
+        const val = smoothFreq[freqIndex];
+        valArr[i] = val;
         const barH = (val / 255) * maxBarHeight + 4;
 
-        const angle = (i / bars) * Math.PI * 2 - Math.PI / 2;
-        const x1 = Math.cos(angle) * baseRadius;
-        const y1 = Math.sin(angle) * baseRadius;
-        const x2 = Math.cos(angle) * (baseRadius + barH);
-        const y2 = Math.sin(angle) * (baseRadius + barH);
+        const angle = (i / bars) * Math.PI * 2 - Math.PI * 0.5;
+        const cos = Math.cos(angle);
+        const sin = Math.sin(angle);
 
-        ctx.strokeStyle = val > 180 ? "#80ffaa" : "#00ff66";
-        ctx.lineWidth = Math.max(2, (minDim / 280));
-        ctx.lineCap = "round";
-
-        ctx.beginPath();
-        ctx.moveTo(x1, y1);
-        ctx.lineTo(x2, y2);
-        ctx.stroke();
+        x1Arr[i] = cos * baseRadius;
+        y1Arr[i] = sin * baseRadius;
+        x2Arr[i] = cos * (baseRadius + barH);
+        y2Arr[i] = sin * (baseRadius + barH);
       }
 
+      ctx.lineCap = "round";
+
+      // 1-qatlam: Tashqi neon nurlanish
+      ctx.strokeStyle = palette.glowColorAlpha;
+      ctx.lineWidth = lineW * 2.7;
+      ctx.beginPath();
+      for (let i = 0; i < bars; i++) {
+        ctx.moveTo(x1Arr[i], y1Arr[i]);
+        ctx.lineTo(x2Arr[i], y2Arr[i]);
+      }
+      ctx.stroke();
+
+      // 2-qatlam: Asosiy nurlar
+      ctx.strokeStyle = palette.primaryColor;
+      ctx.lineWidth = lineW;
+      ctx.beginPath();
+      for (let i = 0; i < bars; i++) {
+        ctx.moveTo(x1Arr[i], y1Arr[i]);
+        ctx.lineTo(x2Arr[i], y2Arr[i]);
+      }
+      ctx.stroke();
+
+      // 3-qatlam: Yorqin cho'qqi uchlari
+      ctx.strokeStyle = palette.tipColor;
+      ctx.lineWidth = lineW;
+      ctx.beginPath();
+      for (let i = 0; i < bars; i++) {
+        if (valArr[i] > 165) {
+          ctx.moveTo(x1Arr[i] + (x2Arr[i] - x1Arr[i]) * 0.72, y1Arr[i] + (y2Arr[i] - y1Arr[i]) * 0.72);
+          ctx.lineTo(x2Arr[i], y2Arr[i]);
+        }
+      }
+      ctx.stroke();
+
       // Markaziy halqa
-      ctx.strokeStyle = "#39ff14";
-      ctx.lineWidth = 3;
+      ctx.strokeStyle = palette.ringGlowAlpha;
+      ctx.lineWidth = 7;
       ctx.beginPath();
       ctx.arc(0, 0, baseRadius - 3, 0, Math.PI * 2);
       ctx.stroke();
 
-      // Ichki jonli ovoz to'lqini (Oscilloscope)
-      ctx.strokeStyle = "#b8ffd4";
+      ctx.strokeStyle = palette.brightColor;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, baseRadius - 3, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Ichki silliq ovoz to'lqini
+      ctx.strokeStyle = palette.tipColor;
       ctx.lineWidth = 2;
       ctx.beginPath();
-      const sliceWidth = ((baseRadius - 12) * 2) / timeData.length;
-      let x = -(baseRadius - 12);
-      for (let i = 0; i < timeData.length; i += 2) {
-        const v = (timeData[i] - 128) / 128;
-        const maxWaveY = Math.sqrt(Math.max(0, Math.pow(baseRadius - 12, 2) - x * x));
-        const y = Math.max(-maxWaveY, Math.min(maxWaveY, v * baseRadius * 0.7 * sens));
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-        x += sliceWidth * 2;
+      const innerR = baseRadius - 12;
+      const step = 4;
+      const points = Math.floor(smoothTime.length / step);
+      const sliceWidth = (innerR * 2) / (points - 1);
+
+      let prevX = -innerR;
+      let prevY = 0;
+      ctx.moveTo(prevX, prevY);
+
+      for (let p = 1; p < points; p++) {
+        const idx = p * step;
+        const x = -innerR + p * sliceWidth;
+        const v = (smoothTime[idx] - 128) / 128;
+        const maxWaveY = Math.sqrt(Math.max(0, innerR * innerR - x * x));
+        const y = Math.max(-maxWaveY, Math.min(maxWaveY, v * innerR * 0.72 * sens));
+
+        const midX = (prevX + x) * 0.5;
+        const midY = (prevY + y) * 0.5;
+        ctx.quadraticCurveTo(prevX, prevY, midX, midY);
+        prevX = x;
+        prevY = y;
       }
+      ctx.lineTo(innerR, 0);
       ctx.stroke();
 
       ctx.restore();
     }
 
-    function drawBarMode(sens) {
+    function drawRoundedBar(x, y, w, h, r) {
+      const radius = Math.min(r, w * 0.5, h * 0.5);
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius);
+      ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius);
+      ctx.arcTo(x, y, x + w, y, radius);
+      ctx.closePath();
+    }
+
+    function drawBarMode(palette) {
       const barCount = width < 600 ? 48 : 84;
       const gap = 4;
       const totalWidth = width * 0.88;
-      const startX = (width - totalWidth) / 2;
+      const startX = (width - totalWidth) * 0.5;
       const barWidth = (totalWidth - gap * (barCount - 1)) / barCount;
-      const centerY = height / 2;
+      const centerY = height * 0.5;
+      const maxH = height * 0.36;
 
-      ctx.save();
-      ctx.shadowColor = "#00ff66";
-      ctx.shadowBlur = 16;
-
+      const heights = new Float32Array(barCount);
       for (let i = 0; i < barCount; i++) {
-        // O'rtadan ikki chetga simmetrik taqsimlash
-        const distFromCenter = Math.abs(i - barCount / 2) / (barCount / 2);
+        const distFromCenter = Math.abs(i - barCount * 0.5) / (barCount * 0.5);
         const freqIndex = Math.floor(distFromCenter * 100) + 1;
-        const val = Math.min(255, freqData[freqIndex] * sens);
-        const barH = Math.max(6, (val / 255) * (height * 0.36));
-
-        const x = startX + i * (barWidth + gap);
-        ctx.fillStyle = val > 190 ? "#9effc2" : "#00ff66";
-
-        // Yuqoriga va pastga simmetrik ustun
-        ctx.beginPath();
-        ctx.roundRect(x, centerY - barH, barWidth, barH * 2, barWidth / 2);
-        ctx.fill();
+        heights[i] = Math.max(6, (smoothFreq[freqIndex] / 255) * maxH);
       }
-      ctx.restore();
+
+      // 1-qatlam: Tashqi glow
+      ctx.fillStyle = palette.glowColorAlpha;
+      ctx.beginPath();
+      for (let i = 0; i < barCount; i++) {
+        const x = startX + i * (barWidth + gap) - 2;
+        const barH = heights[i] + 4;
+        drawRoundedBar(x, centerY - barH, barWidth + 4, barH * 2, (barWidth + 4) * 0.5);
+      }
+      ctx.fill();
+
+      // 2-qatlam: Asosiy ustunlar
+      ctx.fillStyle = palette.primaryColor;
+      ctx.beginPath();
+      for (let i = 0; i < barCount; i++) {
+        const x = startX + i * (barWidth + gap);
+        const barH = heights[i];
+        drawRoundedBar(x, centerY - barH, barWidth, barH * 2, barWidth * 0.5);
+      }
+      ctx.fill();
     }
 
-    // Tugmalar boshqaruvi
     startBtn.addEventListener("click", startVisualizer);
 
     modeBtn.addEventListener("click", () => {
